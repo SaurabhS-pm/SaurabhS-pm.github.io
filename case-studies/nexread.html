@@ -155,7 +155,7 @@ footer{padding:28px 24px 48px;font-size:13px;color:var(--ink-3)}
     <div class="kicker">Case study</div>
     <h1>NexRead: ranking what to read next by intent, using an LLM</h1>
     <p>Say where you are and what you are after. Get back a short, ranked set of specific things to read, watch or listen to next, drawn from across every platform, with a reason attached to each.</p>
-    <div class="tags"><span class="tag">AI Recommendations</span><span class="tag">LLM ranking</span><span class="tag">0 to 1</span><span class="tag">Live</span></div>
+    <div class="tags"><span class="tag">AI Recommendations</span><span class="tag">LLM ranking</span><span class="tag">MCP</span><span class="tag">0 to 1</span><span class="tag">Live</span></div>
   </section>
 
   <section class="stats">
@@ -186,7 +186,7 @@ footer{padding:28px 24px 48px;font-size:13px;color:var(--ink-3)}
     <div class="fig-pair">
       <figure>
         <a href="../assets/case-studies/nexread-phone-builder.png"><img src="../assets/case-studies/nexread-phone-builder.png" alt="The sentence builder partway through. The sentence reads &quot;I am job searching now and I want to what I am after&quot;, with the first answer filled in and the second blank highlighted. Below it, four choices: fix a specific problem, target a role, keep up with a field, figure out what's next. A counter reads 1 of 3 answered." width="2066" height="3312" loading="lazy" decoding="async"></a>
-        <figcaption>The whole input. Three taps, no account, and nothing collected about the reader: no sign-in, no profile pull, no browsing history.</figcaption>
+        <figcaption>The whole input. Three taps, no account and no sign-in: no profile pull, no browsing history, and only an optional email to unlock the full list.</figcaption>
       </figure>
       <figure>
         <a href="../assets/case-studies/nexread-phone-result.png"><img src="../assets/case-studies/nexread-phone-result.png" alt="A finished read titled &quot;Keeping up with clinical developments in medicine&quot;, built from the answers job searching now, keep up with a field, and Medicine. Two ranked newsletter pieces sit under the area heading Clinical practice updates, numbered 01 and 02. Each shows its publication, reading time, a match score and a substance score out of ten, and a one-line reason naming what the piece covers." width="2066" height="3260" loading="lazy" decoding="async"></a>
@@ -204,7 +204,7 @@ footer{padding:28px 24px 48px;font-size:13px;color:var(--ink-3)}
       <p><strong>A score you can interrogate.</strong> Each piece carries a match score out of ten and a substance score, and the reason under it has to name something specific in the piece. A percentage nobody can question is decoration, and it was the first thing I wanted to avoid building.</p>
       <p><strong>A thin answer says so.</strong> Where the library has one good piece for an area, the brief shows one and says more is coming. Padding to a fixed count is what you do when you cannot admit a gap, and it is the fastest way to make every other score on the page untrustworthy.</p>
       <p><strong>Tell people what to skip.</strong> An optional reads section names things that are widely shared and wrong for this particular person, with the mismatch stated. No engagement-optimised feed will ever do that, which is exactly why it is worth having.</p>
-      <p><strong>Collect nothing, and stay inside the rules.</strong> No account, no sign-in, no history, no IP address stored. Profiles on networks that forbid automated access are never fetched, and a site telling us not to read something is respected rather than worked around. One feature was rebuilt against a different provider mid-build for precisely that reason.</p>
+      <p><strong>Collect nothing, and stay inside the rules.</strong> No account, no sign-in, no history, no IP address stored. Later, an optional email gate was added to unlock the full list, still with no sign-in or account. Profiles on networks that forbid automated access are never fetched, and a site telling us not to read something is respected rather than worked around. One feature was rebuilt against a different provider mid-build for precisely that reason.</p>
     </div>
   </section>
 
@@ -222,12 +222,27 @@ footer{padding:28px 24px 48px;font-size:13px;color:var(--ink-3)}
 
   <section class="section doc">
     <div class="kicker">05</div>
+    <h2>Inside Claude</h2>
+    <div class="prose">
+      <p><strong>The same product, inside an AI assistant.</strong> NexRead also works inside Claude as an MCP connector, live at <code>https://nexread.fyi/mcp</code>. Anyone can add it under Settings, Connectors, Add custom connector, with no sign-in. It offers three read-only tools: build a reading list, search the library, and explain why a piece was picked. Behind them is the website's own pipeline, the same retrieval, Gemini Flash rerank and cache, and the same gate: the first area comes back in full, and the rest links back to nexread.fyi.</p>
+      <p><strong>A spending ceiling that holds across instances.</strong> The connector runs as stateless Streamable HTTP on Deno Deploy, so a limit cannot live in memory. A shared Postgres counter reserves each read's worst-case cost up front and settles the real cost once it is known, which enforces a hard $1-a-day ceiling on model spend across every serverless instance.</p>
+      <p><strong>Real reads caught what mocks would have missed.</strong> Testing against real reads turned up two bugs. On a cold database, admissions that had already timed out still committed and leaked budget. And the nightly pipeline kept deploying after the model provider had started refusing calls.</p>
+      <p><strong>Tool descriptions are the interface.</strong> For an agent, the tool descriptions are the product's interface, and agents grade quality harshly. Claude itself called one weak search result a poor fit, which exposed a gap in the library straight away.</p>
+    </div>
+    <figure>
+      <a href="../assets/case-studies/nexread-mcp-claude.png"><img src="../assets/case-studies/nexread-mcp-claude.png" alt="Claude answering &quot;I'm a first-time manager and I'm struggling with delegation. What should I read?&quot; A tool call line reads Fetched NexRead reading list, with detail Delegation, intent fix and situation leading. Claude then recommends Wes Kao's newsletter piece &quot;Before you delegate, ask yourself these 6 questions&quot;, rated 8.8 out of 10 for match and 8 out of 10 for substance under the area Delegation mechanics, points to the full brief on nexread.fyi, which it says opens after you enter your email, and closes with a note that the picks are generated by an AI model and can be wrong." width="1001" height="409" loading="lazy" decoding="async"></a>
+      <figcaption>One question asked in Claude, answered through the connector: the first area in full, with its scores and a reason, and the rest of the brief linked back to nexread.fyi.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section doc">
+    <div class="kicker">06</div>
     <h2>What I would do differently</h2>
     <div class="prose prose-cols">
       <p><strong>Fix coverage before ranking.</strong> The first working version had roughly twenty sources and could not answer a search for a role outside the handful they covered. The ranking was fine; the library could not answer the question. A recommender at this scale is mostly a curation problem wearing an algorithm costume, and I spent the first week on the costume.</p>
       <p><strong>Write each rule once, where it is enforced.</strong> One check demanded the exact wording another instruction forbade, so two fifths of failures were self-inflicted, and the tests had frozen the old rule and were defending the wrong behaviour. Rules now live in one place and the code reads them from there.</p>
       <p><strong>Verify from the outside.</strong> Three faults reached the live site having passed every test, because the files they needed existed on my laptop and nowhere else. One of them would have quietly served stale answers forever. The check that caught them was running the real thing with my local data moved out of the way, and it should have been the first thing I built.</p>
-      <p><strong>Treat constraints as a position.</strong> Never fetching profiles, collecting nothing about the reader, refusing to work around a site's own rules: each closed a door, and together they are most of what makes the product defensible to describe.</p>
+      <p><strong>Treat constraints as a position.</strong> Never fetching profiles, asking nothing of the reader beyond an optional email, refusing to work around a site's own rules: each closed a door, and together they are most of what makes the product defensible to describe.</p>
     </div>
   </section>
 
